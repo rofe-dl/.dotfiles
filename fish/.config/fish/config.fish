@@ -29,3 +29,6 @@ function fish_user_key_bindings
 end
 
 set -gx EDITOR "nvim"
+
+# Hermes Agent command
+fish_add_path "$HOME/.local/bin"

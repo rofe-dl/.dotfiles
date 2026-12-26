@@ -1,3 +1,4 @@
 pi/.pi/agent/sessions
 pi/.pi/agent/install/releases
 pi/.pi/agent/extensions/pi-permission-system/logs
+pi/.pi/agent/fff/**/*.mdb
