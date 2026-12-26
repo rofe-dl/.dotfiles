@@ -21,7 +21,7 @@ On older ketch versions without `doctor`, configured-state detection is imperfec
    | --- | --- | --- | --- | --- |
    | search | `ketch search "test" -l 1` | exit 0 | exit 5 `[precondition]` | exit 4 `[upstream]` |
    | code | `ketch code "test" -l 1` | exit 0 | exit 5 | exit 4 |
-   | docs | `ketch docs --resolve "react" -l 1` | exit 0 | exit 5 | exit 4 |
+   | docs | `ketch docs --resolve "react" -l 1` (search; `-b context7` probes Context7 and spends quota) | exit 0 | exit 5 | exit 4 |
    | scrape | `ketch scrape https://example.com --max-chars 200` | exit 0 | — | exit 4 |
    | browser | `ketch browser status` | `status: ok` | not configured | — |
 
@@ -40,6 +40,11 @@ On older ketch versions without `doctor`, configured-state detection is imperfec
    ketch config set brave_api_key <key>
    ```
    The missing-key error itself contains the signup URL and the exact fix command — surface it to the operator rather than paraphrasing.
+
+   If the operator wants to choose the fallback order themselves, `search_order` pins the `auto` chain to exactly the listed backends, in that order (no promotion, nothing unlisted; a listed provider without its key drops out):
+   ```sh
+   ketch config set search_order exa,tinyfish,brave
+   ```
 3. **searxng — the self-hosted option.** No key, no third-party rate limits. **Stock searxng in docker rejects `format=json`**, which ketch requires — mount a `settings.yml` with the json format enabled:
 
    ```yaml
@@ -66,17 +71,18 @@ On older ketch versions without `doctor`, configured-state detection is imperfec
 5. **firecrawl — same provider as scrape/crawl.** Keyless by default against the hosted API (rate-limited); optional `ketch config set firecrawl_api_key <key>` lifts the cap. Self-hosted: `ketch config set firecrawl_url http://localhost:3002` (key optional if your instance skips auth). Select with `ketch config set backend firecrawl`.
 6. **keenable — keyless by default.** Works with no key against the public endpoint (rate-limited); an optional `ketch config set keenable_api_key <key>` lifts the cap. Select with `ketch config set backend keenable`.
 7. **tavily — agent search with extracted content.** Needs a key: `ketch config set tavily_api_key <key>` (get one free at app.tavily.com), then `ketch config set backend tavily`. Results include richer extracted text in `content` (basic depth by default).
-8. **parallel — hosted Search MCP.** Works with zero config. Select with `ketch config set backend parallel`; results include excerpts in Ketch's standard description and content fields.
-9. **serpbase — keyed Google search.** Needs a key: `ketch config set serpbase_api_key <key>` (get one at serpbase.dev), then `ketch config set backend serpbase`.
-10. **serply — keyed Google search.** Needs a key: `ketch config set serply_api_key <key>` (get one at serply.io), then `ketch config set backend serply`. Returns at most ten organic results per request, so a `--limit` above ten still yields one page.
-11. **youcom — You.com web search.** Works with zero config via the keyless free profile; an optional `ketch config set youcom_api_key <key>` (get one at you.com/platform/api-keys) lifts the rate limit.
+8. **tinyfish — keyed web search.** Needs a free key from agent.tinyfish.ai/api-keys: `ketch config set tinyfish_api_key <key>`. A configured key joins `auto`; use `-b tinyfish` to select it explicitly. Returns up to one page of titles, URLs, and snippets.
+9. **parallel — hosted Search MCP.** Works with zero config; an optional `ketch config set parallel_api_key <key>` (sent as a Bearer token) lifts the anonymous limits. Select with `ketch config set backend parallel`; results include excerpts in Ketch's standard description and content fields.
+10. **serpbase — keyed Google search.** Needs a key: `ketch config set serpbase_api_key <key>` (get one at serpbase.dev), then `ketch config set backend serpbase`.
+11. **serply — keyed Google search.** Needs a key: `ketch config set serply_api_key <key>` (get one at serply.io), then `ketch config set backend serply`. Returns at most ten organic results per request, so a `--limit` above ten still yields one page.
+12. **youcom — You.com web search.** Works with zero config via the keyless free profile; an optional `ketch config set youcom_api_key <key>` (get one at you.com/platform/api-keys) lifts the rate limit.
 
 ---
 
 ## Code, docs, browser
 
 - **code:** `grepapp` is the default and keyless — a healthy probe means leave it alone. `sourcegraph` is keyless too (`sourcegraph_url` can point at another instance). `github` needs auth by any of: `gh auth login`, `$GITHUB_TOKEN`, or `ketch config set github_token <tok>`.
-- **docs:** `context7` needs a free key: `ketch config set context7_api_key <key>`. The `local` backend is planned but unimplemented — selecting it is `[precondition]` / exit 5, not a bug in your call.
+- **docs:** the default backend, `search`, needs nothing: it finds docs sites through the `search` surface (a healthy search means docs can search too), saves nothing from a question (the pages stay in the page cache for `cache_ttl`), and `ketch docs index <library|docs-url>` indexes a docs site for offline answers (`ketch doctor`'s `search` docs row says how many libraries are indexed). Resolving a library name asks GitHub about its repository, and the `code` surface's GitHub auth (`gh auth login`, `$GITHUB_TOKEN` or `github_token`) lifts the 60-requests-an-hour unauthenticated limit. `context7` is the other backend, for a call that names it (`-b context7`, MCP `backend: "context7"`): it works with no key on Context7's anonymous quota — about 200 requests a month per IP, shared by everything on that address; `ketch doctor` shows it as `keyless` with the requests left as of the last Context7 response (or `quota not yet seen`) and spends none of them. A free key lifts it: `ketch config set context7_api_key <key>`. The `docs_backend` config key is retired: a stored value (often `context7`, an older default) is ignored, and `ketch config set docs_backend` exits 2 saying so.
 - **browser** (JS-rendered pages): check `ketch browser status`. Either point at an installed binary — `ketch config set browser <binary>` — or download Chromium with `ketch browser install`. Both are mutations: propose, confirm.
 
 ---
