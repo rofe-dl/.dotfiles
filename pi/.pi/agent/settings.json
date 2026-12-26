@@ -1,14 +1,21 @@
 {
-  "lastChangelogVersion": "1.4.0",
+  "lastChangelogVersion": "1.12.0",
   "theme": "dark",
   "packages": [
     "npm:pi-open-tui",
     "npm:@juicesharp/rpiv-ask-user-question",
     "npm:pi-loop-police",
-    "npm:@gotgenes/pi-permission-system"
+    "npm:@gotgenes/pi-permission-system",
+    "npm:@ff-labs/pi-fff"
   ],
   "localllm": {
     "servers": []
   },
-  "hideThinkingBlock": false
+  "hideThinkingBlock": true,
+  "extensionChangelogVersions": {
+    "{\"source\":\"npm:pi-open-tui\",\"scope\":\"user\"}": "0.5.1",
+    "{\"source\":\"npm:@gotgenes/pi-permission-system\",\"scope\":\"user\"}": "58.1.0"
+  },
+  "defaultProvider": "rofedl-llm",
+  "defaultModel": "qwen4-35b-a3b"
 }
